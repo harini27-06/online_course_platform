@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Online Course Platform</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <header class="header">
+        <nav class="nav container">
+            <div class="logo">
+                <a href="/" style="color: white; text-decoration: none;">EduPlatform</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/courses">Courses</a></li>
+                <li><a href="/register">Register</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main style="min-height: 70vh; display: flex; align-items: center;">
+        <div class="form-container">
+            <h2 style="text-align: center; margin-bottom: 2rem; color: #667eea;">Login to Your Account</h2>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" name="email" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" name="password" class="form-control" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">Login</button>
+            </form>
+            
+            <p style="text-align: center;">
+                Don't have an account? <a href="/register" style="color: #667eea;">Register here</a><br>
+                <a href="#" onclick="showAdminLogin()" style="color: #dc3545; font-size: 0.9rem;">Admin Login</a>
+            </p>
+            
+            <!-- Admin Creation Form (hidden by default) -->
+            <div id="adminCreateForm" style="display: none; margin-top: 2rem; padding: 1rem; background: #f8f9fa; border-radius: 5px;">
+                <h3 style="text-align: center; color: #dc3545;">Create Admin Account</h3>
+                <form id="adminForm">
+                    <div class="form-group">
+                        <label for="adminName">Full Name:</label>
+                        <input type="text" id="adminName" name="fullName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="adminEmail">Email:</label>
+                        <input type="email" id="adminEmail" name="email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="adminPassword">Password:</label>
+                        <input type="password" id="adminPassword" name="password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-danger" style="width: 100%; margin-bottom: 1rem;">Create Admin & Login</button>
+                    <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="hideAdminLogin()">Cancel</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer style="background: #333; color: white; text-align: center; padding: 2rem 0;">
+        <div class="container">
+            <p>&copy; 2024 Online Course Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/main.js}"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const loginData = {
+                email: formData.get('email'),
+                password: formData.get('password')
+            };
+            
+            // Validation
+            const errors = validateForm(loginData, {
+                email: { required: true, email: true },
+                password: { required: true, minLength: 6 }
+            });
+            
+            if (Object.keys(errors).length > 0) {
+                showMessage(Object.values(errors)[0], 'error');
+                return;
+            }
+            
+            try {
+                // Since we don't have authentication endpoint, we'll simulate login
+                // by finding user with matching email
+                const users = await apiCall('/users');
+                const user = users.find(u => u.email === loginData.email);
+                
+                if (!user) {
+                    showMessage('User not found. Please check your email.', 'error');
+                    return;
+                }
+                
+                // In a real app, you'd verify password on the server
+                // For demo purposes, we'll just check if password is not empty
+                if (!loginData.password) {
+                    showMessage('Please enter your password.', 'error');
+                    return;
+                }
+                
+                // Set current user and redirect
+                UserManager.setCurrentUser(user);
+                showMessage('Login successful!', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 1000);
+                
+            } catch (error) {
+                showMessage('Login failed. Please try again.', 'error');
+            }
+        });
+        
+        // Redirect if already logged in
+        if (UserManager.isLoggedIn()) {
+            window.location.href = '/dashboard';
+        }
+        
+        // Admin form handler
+        document.getElementById('adminForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const adminData = {
+                fullName: formData.get('fullName'),
+                email: formData.get('email'),
+                password: formData.get('password')
+            };
+            
+            try {
+                // Create admin user
+                const newAdmin = await apiCall('/admin/create-admin', {
+                    method: 'POST',
+                    body: JSON.stringify(adminData)
+                });
+                
+                // Auto login the admin
+                UserManager.setCurrentUser(newAdmin);
+                showMessage('Admin account created and logged in successfully!', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = '/admin';
+                }, 1000);
+                
+            } catch (error) {
+                showMessage('Failed to create admin account. Please try again.', 'error');
+            }
+        });
+        
+        function showAdminLogin() {
+            document.getElementById('adminCreateForm').style.display = 'block';
+        }
+        
+        function hideAdminLogin() {
+            document.getElementById('adminCreateForm').style.display = 'none';
+            document.getElementById('adminForm').reset();
+        }
+    </script>
+    
+    <script>
+        function showAdminLogin() {
+            document.getElementById('adminCreateForm').style.display = 'block';
+        }
+        
+        function hideAdminLogin() {
+            document.getElementById('adminCreateForm').style.display = 'none';
+            document.getElementById('adminForm').reset();
+        }
+    </script>
+</body>
+</html>

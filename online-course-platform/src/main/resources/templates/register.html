@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Online Course Platform</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <header class="header">
+        <nav class="nav container">
+            <div class="logo">
+                <a href="/" style="color: white; text-decoration: none;">EduPlatform</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/courses">Courses</a></li>
+                <li><a href="/login">Login</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main style="min-height: 70vh; display: flex; align-items: center;">
+        <div class="form-container">
+            <h2 style="text-align: center; margin-bottom: 2rem; color: #667eea;">Create Your Account</h2>
+            
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="name">Full Name:</label>
+                    <input type="text" id="name" name="name" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" name="email" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" name="password" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password:</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="role">Role:</label>
+                    <select id="role" name="role" class="form-control" required>
+                        <option value="">Select Role</option>
+                        <option value="STUDENT">Student</option>
+                        <option value="INSTRUCTOR">Instructor</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">Register</button>
+            </form>
+            
+            <p style="text-align: center;">
+                Already have an account? <a href="/login" style="color: #667eea;">Login here</a>
+            </p>
+        </div>
+    </main>
+
+    <footer style="background: #333; color: white; text-align: center; padding: 2rem 0;">
+        <div class="container">
+            <p>&copy; 2024 Online Course Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/main.js}"></script>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const registerData = {
+                name: formData.get('name'),
+                email: formData.get('email'),
+                password: formData.get('password'),
+                confirmPassword: formData.get('confirmPassword'),
+                role: formData.get('role')
+            };
+            
+            // Validation
+            const errors = validateForm(registerData, {
+                name: { required: true, minLength: 2 },
+                email: { required: true, email: true },
+                password: { required: true, minLength: 6 },
+                role: { required: true }
+            });
+            
+            if (Object.keys(errors).length > 0) {
+                showMessage(Object.values(errors)[0], 'error');
+                return;
+            }
+            
+            // Check password confirmation
+            if (registerData.password !== registerData.confirmPassword) {
+                showMessage('Passwords do not match.', 'error');
+                return;
+            }
+            
+            try {
+                // Create user object for API
+                const userData = {
+                    fullName: registerData.name,
+                    email: registerData.email,
+                    password: registerData.password,
+                    role: registerData.role
+                };
+                
+                const newUser = await apiCall('/users', {
+                    method: 'POST',
+                    body: JSON.stringify(userData)
+                });
+                
+                showMessage('Registration successful! Please login.', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 1500);
+                
+            } catch (error) {
+                showMessage('Registration failed. Please try again.', 'error');
+            }
+        });
+        
+        // Redirect if already logged in
+        if (UserManager.isLoggedIn()) {
+            window.location.href = '/dashboard';
+        }
+    </script>
+</body>
+</html>

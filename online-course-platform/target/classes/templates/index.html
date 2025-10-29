@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - Online Course Platform</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="header">
+        <nav class="nav container">
+            <div class="logo">
+                <a href="/" style="color: white; text-decoration: none;">
+                    <i class="fas fa-graduation-cap"></i> EduPlatform
+                </a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/"><i class="fas fa-home"></i> Home</a></li>
+                <li><a href="/courses"><i class="fas fa-book"></i> Courses</a></li>
+                <li class="auth-links">
+                    <a href="/login" id="loginLink"><i class="fas fa-sign-in-alt"></i> Login</a>
+                    <a href="/register" id="registerLink"><i class="fas fa-user-plus"></i> Register</a>
+                    <a href="/dashboard" id="dashboardLink" style="display: none;"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                    <a href="#" id="logoutLink" style="display: none;" onclick="UserManager.logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="main-content">
+        <section class="hero">
+            <div class="container">
+                <h1><i class="fas fa-rocket"></i> Welcome to EduPlatform</h1>
+                <p><i class="fas fa-star"></i> Discover, Learn, and Grow with our comprehensive online courses</p>
+                <div style="margin-top: 3rem;">
+                    <a href="/courses" class="btn btn-primary" style="margin-right: 1rem;">
+                        <i class="fas fa-search"></i> Browse Courses
+                    </a>
+                    <a href="/register" class="btn btn-secondary">
+                        <i class="fas fa-play"></i> Get Started
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section style="padding: 4rem 0;">
+            <div class="container">
+                <h2 style="text-align: center; margin-bottom: 3rem;">Why Choose EduPlatform?</h2>
+                <div class="card-grid">
+                    <div class="card" style="text-align: center;">
+                        <div style="font-size: 3rem; color: #667eea; margin-bottom: 1rem;">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                        <h3 style="color: #667eea; margin-bottom: 1rem;">Expert Instructors</h3>
+                        <p>Learn from industry professionals and experienced educators who are passionate about teaching.</p>
+                    </div>
+                    <div class="card" style="text-align: center;">
+                        <div style="font-size: 3rem; color: #667eea; margin-bottom: 1rem;">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <h3 style="color: #667eea; margin-bottom: 1rem;">Flexible Learning</h3>
+                        <p>Study at your own pace with 24/7 access to course materials and progress tracking.</p>
+                    </div>
+                    <div class="card" style="text-align: center;">
+                        <div style="font-size: 3rem; color: #667eea; margin-bottom: 1rem;">
+                            <i class="fas fa-certificate"></i>
+                        </div>
+                        <h3 style="color: #667eea; margin-bottom: 1rem;">Certificates</h3>
+                        <p>Earn certificates upon course completion to showcase your new skills and knowledge.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section style="background: #f8f9fa; padding: 4rem 0;">
+            <div class="container">
+                <h2 style="text-align: center; margin-bottom: 3rem;">Featured Courses</h2>
+                <div id="featuredCourses" class="card-grid">
+                    <!-- Courses will be loaded here -->
+                </div>
+                <div style="text-align: center; margin-top: 2rem;">
+                    <a href="/courses" class="btn btn-primary">View All Courses</a>
+                </div>
+            </div>
+        </section>
+        </div>
+    </main>
+
+    <footer style="background: #333; color: white; text-align: center; padding: 2rem 0;">
+        <div class="container">
+            <p>&copy; 2024 Online Course Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/main.js}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Update navigation based on login status
+            const user = UserManager.getCurrentUser();
+            const loginLink = document.getElementById('loginLink');
+            const registerLink = document.getElementById('registerLink');
+            const dashboardLink = document.getElementById('dashboardLink');
+            const logoutLink = document.getElementById('logoutLink');
+            
+            if (user) {
+                loginLink.style.display = 'none';
+                registerLink.style.display = 'none';
+                dashboardLink.style.display = 'inline';
+                logoutLink.style.display = 'inline';
+            }
+            
+            // Load featured courses
+            loadFeaturedCourses();
+        });
+
+        async function loadFeaturedCourses() {
+            try {
+                const courses = await apiCall('/courses');
+                const featuredContainer = document.getElementById('featuredCourses');
+                
+                // Show first 3 courses as featured
+                const featuredCourses = courses.slice(0, 3);
+                
+                if (featuredCourses.length === 0) {
+                    featuredContainer.innerHTML = '<p style="text-align: center; grid-column: 1/-1;">No courses available yet.</p>';
+                    return;
+                }
+                
+                featuredContainer.innerHTML = featuredCourses.map(course => `
+                    <div class="card">
+                        <h3 style="color: #667eea; margin-bottom: 1rem;">${course.title}</h3>
+                        <p style="margin-bottom: 1rem;">${course.description}</p>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-weight: bold; color: #28a745;">${course.price > 0 ? `$${course.price}` : 'Free'}</span>
+                            <a href="/course-details?id=${course.id}" class="btn btn-primary">Learn More</a>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to load featured courses:', error);
+            }
+        }
+    </script>
+</body>
+</html>

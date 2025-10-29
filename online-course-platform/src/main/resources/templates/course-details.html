@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Details - Online Course Platform</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header class="header">
+        <nav class="nav container">
+            <div class="logo">
+                <a href="/" style="color: white; text-decoration: none;">
+                    <i class="fas fa-graduation-cap"></i> EduPlatform
+                </a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/"><i class="fas fa-home"></i> Home</a></li>
+                <li><a href="/courses"><i class="fas fa-book"></i> Courses</a></li>
+                <li class="auth-links">
+                    <a href="/login" id="loginLink"><i class="fas fa-sign-in-alt"></i> Login</a>
+                    <a href="/register" id="registerLink"><i class="fas fa-user-plus"></i> Register</a>
+                    <a href="/dashboard" id="dashboardLink" style="display: none;"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                    <a href="#" id="logoutLink" style="display: none;" onclick="UserManager.logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main style="min-height: 70vh; padding: 2rem 0;">
+        <div class="main-content">
+        <div class="container">
+            <div id="loadingMessage" style="text-align: center; padding: 2rem;">
+                Loading course details...
+            </div>
+
+            <div id="courseContent" style="display: none;">
+                <div style="margin-bottom: 2rem;">
+                    <a href="/courses" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Courses
+                    </a>
+                </div>
+
+                <div class="card" style="margin-bottom: 2rem;">
+                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; align-items: start;">
+                        <div>
+                            <h1 id="courseTitle" style="color: #a855f7; margin-bottom: 1rem;"></h1>
+                            <p id="courseDescription" style="margin-bottom: 1.5rem; line-height: 1.6;"></p>
+                            
+                            <div style="display: flex; gap: 2rem; margin-bottom: 1.5rem;">
+                                <div>
+                                    <strong>Instructor:</strong>
+                                    <span id="instructorName"></span>
+                                </div>
+                                <div>
+                                    <strong>Price:</strong>
+                                    <span id="coursePrice" style="color: #a855f7; font-weight: bold;"></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="text-align: center;">
+                            <div id="enrollmentActions">
+                                <!-- Enrollment buttons will be added here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress Section (for enrolled students) -->
+                <div id="progressSection" class="card" style="display: none; margin-bottom: 2rem;">
+                    <h3>Your Progress</h3>
+                    <div style="margin: 1rem 0;">
+                        <div style="background: #f0f0f0; border-radius: 10px; overflow: hidden;">
+                            <div id="progressBar" style="background: linear-gradient(90deg, #a855f7, #9333ea); height: 20px; width: 0%; transition: width 0.3s;"></div>
+                        </div>
+                        <p style="margin-top: 0.5rem; text-align: center;">
+                            <span id="progressText">0% Complete</span>
+                        </p>
+                    </div>
+                    <div style="text-align: center;">
+                        <button id="markCompleteBtn" class="btn btn-primary" onclick="markCourseComplete()">
+                            Mark as Complete
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Feedback Section -->
+                <div id="feedbackSection" class="card">
+                    <h3>Course Feedback</h3>
+                    
+                    <!-- Add Feedback Form (for enrolled students) -->
+                    <div id="addFeedbackForm" style="display: none; margin-bottom: 2rem; padding: 1rem; background: #f8f9fa; border-radius: 5px;">
+                        <h4>Leave Your Feedback</h4>
+                        <form id="feedbackForm">
+                            <div class="form-group">
+                                <label for="rating">Rating (1-5):</label>
+                                <select id="rating" name="rating" class="form-control" required>
+                                    <option value="">Select Rating</option>
+                                    <option value="1">1 - Poor</option>
+                                    <option value="2">2 - Fair</option>
+                                    <option value="3">3 - Good</option>
+                                    <option value="4">4 - Very Good</option>
+                                    <option value="5">5 - Excellent</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="comment">Comment:</label>
+                                <textarea id="comment" name="comment" class="form-control" rows="3" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Submit Feedback</button>
+                        </form>
+                    </div>
+
+                    <!-- Existing Feedback -->
+                    <div id="feedbackList">
+                        <!-- Feedback will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="errorMessage" style="display: none; text-align: center; padding: 2rem;">
+                <h3>Course not found</h3>
+                <p><a href="/courses">Browse other courses</a></p>
+            </div>
+        </div>
+        </div>
+    </main>
+
+    <footer style="background: #333; color: white; text-align: center; padding: 2rem 0;">
+        <div class="container">
+            <p>&copy; 2024 Online Course Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/main.js}"></script>
+    <script>
+        let currentUser = null;
+        let currentCourse = null;
+        let courseId = null;
+        let userEnrollment = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            currentUser = UserManager.getCurrentUser();
+            updateNavigation();
+            
+            // Get course ID from URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            courseId = urlParams.get('id');
+            
+            if (!courseId) {
+                showError();
+                return;
+            }
+            
+            loadCourseDetails();
+        });
+
+        function updateNavigation() {
+            const loginLink = document.getElementById('loginLink');
+            const registerLink = document.getElementById('registerLink');
+            const dashboardLink = document.getElementById('dashboardLink');
+            const logoutLink = document.getElementById('logoutLink');
+            
+            if (currentUser) {
+                loginLink.style.display = 'none';
+                registerLink.style.display = 'none';
+                dashboardLink.style.display = 'inline';
+                logoutLink.style.display = 'inline';
+            }
+        }
+
+        function loadCourseDetails() {
+            // Load course details
+            apiCall(`/courses/${courseId}`)
+                .then(course => {
+                    currentCourse = course;
+                    
+                    // Check if user is enrolled
+                    if (currentUser) {
+                        return apiCall('/admin/enrollments');
+                    }
+                    return [];
+                })
+                .then(enrollments => {
+                    if (currentUser && enrollments.length > 0) {
+                        userEnrollment = enrollments.find(e => 
+                            e.student && e.student.id === currentUser.id && e.course.id == courseId
+                        );
+                    }
+                    
+                    displayCourseDetails();
+                    loadFeedback();
+                    
+                    document.getElementById('loadingMessage').style.display = 'none';
+                    document.getElementById('courseContent').style.display = 'block';
+                })
+                .catch(error => {
+                    console.error('Failed to load course details:', error);
+                    showError();
+                });
+        }
+
+        function displayCourseDetails() {
+            document.getElementById('courseTitle').textContent = currentCourse.title;
+            document.getElementById('courseDescription').textContent = currentCourse.description;
+            document.getElementById('instructorName').textContent = 
+                currentCourse.instructor ? currentCourse.instructor.fullName : 'TBA';
+            document.getElementById('coursePrice').textContent = 
+                currentCourse.price > 0 ? `$${currentCourse.price}` : 'Free';
+            
+            // Update page title
+            document.title = `${currentCourse.title} - Online Course Platform`;
+            
+            // Setup enrollment actions
+            setupEnrollmentActions();
+            
+            // Setup progress section for enrolled students
+            if (userEnrollment) {
+                setupProgressSection();
+            }
+            
+            // Setup feedback form for enrolled students
+            if (userEnrollment) {
+                document.getElementById('addFeedbackForm').style.display = 'block';
+                setupFeedbackForm();
+            }
+        }
+
+        function setupEnrollmentActions() {
+            const actionsContainer = document.getElementById('enrollmentActions');
+            
+            if (!currentUser) {
+                actionsContainer.innerHTML = `
+                    <p style="margin-bottom: 1rem;">Please login to enroll</p>
+                    <a href="/login" class="btn btn-primary">Login</a>
+                `;
+                return;
+            }
+            
+            if (currentUser.role !== 'STUDENT') {
+                actionsContainer.innerHTML = `
+                    <p style="color: #666;">Only students can enroll in courses</p>
+                `;
+                return;
+            }
+            
+            if (userEnrollment) {
+                actionsContainer.innerHTML = `
+                    <div style="padding: 1rem; background: #d4edda; border-radius: 5px; color: #155724;">
+                        <strong>✓ Enrolled</strong>
+                        <p style="margin: 0.5rem 0 0 0;">Status: ${userEnrollment.status}</p>
+                    </div>
+                `;
+            } else {
+                actionsContainer.innerHTML = `
+                    <button class="btn btn-primary" onclick="enrollInCourse()" style="width: 100%; margin-bottom: 1rem;">
+                        Enroll Now
+                    </button>
+                    <p style="font-size: 0.9rem; color: #666;">Join thousands of students</p>
+                `;
+            }
+        }
+
+        function setupProgressSection() {
+            document.getElementById('progressSection').style.display = 'block';
+            
+            // For demo purposes, we'll simulate progress
+            // In a real app, this would come from the Progress entity
+            const progress = userEnrollment.status === 'COMPLETED' ? 100 : 
+                           userEnrollment.status === 'ACTIVE' ? 50 : 0;
+            
+            document.getElementById('progressBar').style.width = `${progress}%`;
+            document.getElementById('progressText').textContent = `${progress}% Complete`;
+            
+            if (progress === 100) {
+                document.getElementById('markCompleteBtn').style.display = 'none';
+            }
+        }
+
+        function setupFeedbackForm() {
+            document.getElementById('feedbackForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const feedbackData = {
+                    student: currentUser,
+                    course: currentCourse,
+                    rating: parseInt(formData.get('rating')),
+                    comment: formData.get('comment'),
+                    feedbackDate: new Date().toISOString()
+                };
+                
+                apiCall('/feedback', {
+                    method: 'POST',
+                    body: JSON.stringify(feedbackData)
+                })
+                .then(() => {
+                    showMessage('Feedback submitted successfully!', 'success');
+                    document.getElementById('feedbackForm').reset();
+                    loadFeedback();
+                })
+                .catch(error => {
+                    showMessage('Failed to submit feedback. Please try again.', 'error');
+                });
+            });
+        }
+
+        function loadFeedback() {
+            apiCall('/admin/feedback')
+                .then(allFeedback => {
+                    const courseFeedback = allFeedback.filter(f => f.course.id == courseId);
+                    const feedbackList = document.getElementById('feedbackList');
+                    
+                    if (courseFeedback.length === 0) {
+                        feedbackList.innerHTML = '<p style="color: #666;">No feedback yet. Be the first to leave a review!</p>';
+                        return;
+                    }
+                    
+                    feedbackList.innerHTML = `
+                        <h4>Student Reviews (${courseFeedback.length})</h4>
+                        ${courseFeedback.map(feedback => `
+                            <div style="border-bottom: 1px solid #eee; padding: 1rem 0;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <strong>${feedback.student.fullName}</strong>
+                                    <div style="color: #ffc107;">
+                                        ${'★'.repeat(feedback.rating)}${'☆'.repeat(5 - feedback.rating)}
+                                    </div>
+                                </div>
+                                <p style="margin: 0; color: #666;">${feedback.comment}</p>
+                            </div>
+                        `).join('')}
+                    `;
+                })
+                .catch(error => {
+                    console.error('Failed to load feedback:', error);
+                    document.getElementById('feedbackList').innerHTML = '<p style="color: #dc3545;">Failed to load feedback</p>';
+                });
+        }
+
+        function enrollInCourse() {
+            const enrollmentData = {
+                student: currentUser,
+                course: currentCourse,
+                enrollmentDate: new Date().toISOString(),
+                status: 'ACTIVE'
+            };
+            
+            apiCall('/enrollments', {
+                method: 'POST',
+                body: JSON.stringify(enrollmentData)
+            })
+            .then(() => {
+                showMessage('Successfully enrolled in the course!', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            })
+            .catch(error => {
+                showMessage('Failed to enroll in course. Please try again.', 'error');
+            });
+        }
+
+        function markCourseComplete() {
+            if (!userEnrollment) return;
+            
+            const updatedEnrollment = {
+                ...userEnrollment,
+                status: 'COMPLETED'
+            };
+            
+            apiCall(`/enrollments/${userEnrollment.id}`, {
+                method: 'PUT',
+                body: JSON.stringify(updatedEnrollment)
+            })
+            .then(() => {
+                const certificateData = {
+                    student: currentUser,
+                    course: currentCourse,
+                    certificateNumber: 'CERT-' + Math.random().toString(36).substr(2, 8).toUpperCase(),
+                    issuedDate: new Date().toISOString()
+                };
+                
+                showMessage('🎉 Congratulations! Course completed! Certificate generated!', 'success');
+                
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressText').textContent = '100% Complete - Certificate Earned!';
+                document.getElementById('markCompleteBtn').innerHTML = '<i class="fas fa-certificate"></i> View Certificate';
+                document.getElementById('markCompleteBtn').onclick = () => generateCertificate(certificateData);
+                
+                userEnrollment.status = 'COMPLETED';
+            })
+            .catch(error => {
+                showMessage('Failed to update progress. Please try again.', 'error');
+            });
+        }
+        
+        function generateCertificate(certificateData) {
+            const certificateWindow = window.open('', '_blank', 'width=800,height=600');
+            certificateWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Certificate of Completion</title>
+                    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+                    <style>
+                        body {
+                            font-family: 'Georgia', serif;
+                            margin: 0;
+                            padding: 40px;
+                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                            min-height: 100vh;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        }
+                        .certificate {
+                            background: white;
+                            padding: 60px;
+                            border-radius: 20px;
+                            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+                            text-align: center;
+                            max-width: 700px;
+                            border: 8px solid #667eea;
+                            position: relative;
+                        }
+                        .certificate::before {
+                            content: '';
+                            position: absolute;
+                            top: 20px;
+                            left: 20px;
+                            right: 20px;
+                            bottom: 20px;
+                            border: 2px solid #764ba2;
+                            border-radius: 10px;
+                        }
+                        .header {
+                            color: #667eea;
+                            font-size: 2.5rem;
+                            margin-bottom: 20px;
+                            font-weight: bold;
+                        }
+                        .title {
+                            font-size: 1.8rem;
+                            color: #333;
+                            margin-bottom: 30px;
+                        }
+                        .student-name {
+                            font-size: 2.2rem;
+                            color: #667eea;
+                            font-weight: bold;
+                            margin: 20px 0;
+                            text-decoration: underline;
+                        }
+                        .course-name {
+                            font-size: 1.5rem;
+                            color: #764ba2;
+                            font-weight: bold;
+                            margin: 20px 0;
+                        }
+                        .completion-text {
+                            font-size: 1.2rem;
+                            color: #555;
+                            margin: 30px 0;
+                        }
+                        .certificate-number {
+                            font-size: 1rem;
+                            color: #888;
+                            margin-top: 40px;
+                        }
+                        .date {
+                            font-size: 1rem;
+                            color: #888;
+                            margin-top: 10px;
+                        }
+                        .seal {
+                            position: absolute;
+                            bottom: 40px;
+                            right: 60px;
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(45deg, #667eea, #764ba2);
+                            border-radius: 50%;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-size: 2rem;
+                        }
+                        @media print {
+                            body { background: white; }
+                            .certificate { box-shadow: none; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="certificate">
+                        <div class="header">
+                            <i class="fas fa-graduation-cap"></i><br>
+                            CERTIFICATE OF COMPLETION
+                        </div>
+                        
+                        <div class="title">
+                            This is to certify that
+                        </div>
+                        
+                        <div class="student-name">
+                            ${certificateData.student.fullName}
+                        </div>
+                        
+                        <div class="completion-text">
+                            has successfully completed the course
+                        </div>
+                        
+                        <div class="course-name">
+                            "${certificateData.course.title}"
+                        </div>
+                        
+                        <div class="completion-text">
+                            and demonstrated proficiency in the subject matter
+                        </div>
+                        
+                        <div class="certificate-number">
+                            Certificate Number: ${certificateData.certificateNumber}
+                        </div>
+                        
+                        <div class="date">
+                            Date of Completion: ${new Date().toLocaleDateString()}
+                        </div>
+                        
+                        <div class="seal">
+                            <i class="fas fa-certificate"></i>
+                        </div>
+                    </div>
+                    
+                    <script>
+                        // Auto print option
+                        setTimeout(() => {
+                            if (confirm('Would you like to print this certificate?')) {
+                                window.print();
+                            }
+                        }, 1000);
+                    </script>
+                </body>
+                </html>
+            `);
+            certificateWindow.document.close();
+        }
+
+        function showError() {
+            document.getElementById('loadingMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

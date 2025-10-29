@@ -1,0 +1,7 @@
+com\example\online_course_platform\controller\EnrollmentController.class
+com\example\online_course_platform\entity\User.class
+com\example\online_course_platform\repository\UserRepository.class
+com\example\online_course_platform\controller\CourseController.class
+com\example\online_course_platform\OnlineCoursePlatformApplication.class
+com\example\online_course_platform\controller\UserController.class
+com\example\online_course_platform\service\UserService.class

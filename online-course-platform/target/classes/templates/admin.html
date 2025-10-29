@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Online Course Platform</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <header class="header">
+        <nav class="nav container">
+            <div class="logo">
+                <a href="/" style="color: white; text-decoration: none;">EduPlatform</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/courses">Courses</a></li>
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="#" onclick="UserManager.logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main style="min-height: 70vh; padding: 2rem 0;">
+        <div class="container">
+            <h1 style="margin-bottom: 2rem;">Admin Panel</h1>
+
+            <!-- Statistics Overview -->
+            <div class="dashboard-grid" style="margin-bottom: 3rem;">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalUsers">0</div>
+                    <div>Total Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalCourses">0</div>
+                    <div>Total Courses</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalEnrollments">0</div>
+                    <div>Total Enrollments</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalFeedback">0</div>
+                    <div>Total Feedback</div>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div style="border-bottom: 2px solid #eee; margin-bottom: 2rem;">
+                <nav style="display: flex; gap: 2rem;">
+                    <button class="tab-btn active" onclick="showTab('users')">Users</button>
+                    <button class="tab-btn" onclick="showTab('courses')">Courses</button>
+                    <button class="tab-btn" onclick="showTab('enrollments')">Enrollments</button>
+                    <button class="tab-btn" onclick="showTab('feedback')">Feedback</button>
+                </nav>
+            </div>
+
+            <!-- Users Tab -->
+            <div id="usersTab" class="tab-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2>User Management</h2>
+                    <input type="text" id="userSearch" placeholder="Search users..." 
+                           style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <!-- Users will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Courses Tab -->
+            <div id="coursesTab" class="tab-content" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2>Course Management</h2>
+                    <div>
+                        <button class="btn btn-primary" onclick="showCreateCourseForm()" style="margin-right: 1rem;">Add New Course</button>
+                        <input type="text" id="courseSearch" placeholder="Search courses..." 
+                               style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                </div>
+                
+                <!-- Create/Edit Course Form (hidden by default) -->
+                <div id="adminCreateCourseForm" class="card" style="display: none; margin-bottom: 2rem;">
+                    <h3 id="courseFormTitle">Create New Course</h3>
+                    <form id="adminCourseForm">
+                        <input type="hidden" id="editCourseId" name="courseId">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="form-group">
+                                <label for="adminCourseTitle">Course Title:</label>
+                                <input type="text" id="adminCourseTitle" name="title" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="adminCoursePrice">Price:</label>
+                                <input type="number" id="adminCoursePrice" name="price" class="form-control" min="0" step="0.01">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="adminCourseDescription">Description:</label>
+                            <textarea id="adminCourseDescription" name="description" class="form-control" rows="3" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="adminCourseInstructor">Instructor:</label>
+                            <select id="adminCourseInstructor" name="instructor" class="form-control" required>
+                                <option value="">Select Instructor</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 1rem;">
+                            <button type="submit" class="btn btn-primary" id="courseSubmitBtn">Create Course</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideCreateCourseForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Instructor</th>
+                                <th>Price</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="coursesTableBody">
+                            <!-- Courses will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Enrollments Tab -->
+            <div id="enrollmentsTab" class="tab-content" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2>Enrollment Management</h2>
+                    <input type="text" id="enrollmentSearch" placeholder="Search enrollments..." 
+                           style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Student</th>
+                                <th>Course</th>
+                                <th>Status</th>
+                                <th>Enrollment Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="enrollmentsTableBody">
+                            <!-- Enrollments will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Feedback Tab -->
+            <div id="feedbackTab" class="tab-content" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2>Feedback Management</h2>
+                    <input type="text" id="feedbackSearch" placeholder="Search feedback..." 
+                           style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Student</th>
+                                <th>Course</th>
+                                <th>Rating</th>
+                                <th>Comment</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feedbackTableBody">
+                            <!-- Feedback will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer style="background: #333; color: white; text-align: center; padding: 2rem 0;">
+        <div class="container">
+            <p>&copy; 2024 Online Course Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/main.js}"></script>
+    <script>
+        let allUsers = [];
+        let allCourses = [];
+        let allEnrollments = [];
+        let allFeedback = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentUser = UserManager.getCurrentUser();
+            
+            if (!currentUser || currentUser.role !== 'ADMIN') {
+                showMessage('Access denied. Admin privileges required.', 'error');
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 2000);
+                return;
+            }
+            
+            loadAllData();
+            setupSearchListeners();
+        });
+
+        async function loadAllData() {
+            try {
+                const [users, courses, enrollments, feedback] = await Promise.all([
+                    apiCall('/admin/users'),
+                    apiCall('/admin/courses'),
+                    apiCall('/admin/enrollments'),
+                    apiCall('/admin/feedback')
+                ]);
+                
+                allUsers = users;
+                allCourses = courses;
+                allEnrollments = enrollments;
+                allFeedback = feedback;
+                
+                updateStatistics();
+                displayUsers(allUsers);
+                displayCourses(allCourses);
+                displayEnrollments(allEnrollments);
+                displayFeedback(allFeedback);
+                loadInstructors();
+                
+            } catch (error) {
+                console.error('Failed to load admin data:', error);
+                showMessage('Failed to load admin data. Please refresh the page.', 'error');
+            }
+        }
+        
+        function loadInstructors() {
+            const instructors = allUsers.filter(user => user.role === 'INSTRUCTOR');
+            const select = document.getElementById('adminCourseInstructor');
+            select.innerHTML = '<option value="">Select Instructor</option>' + 
+                instructors.map(instructor => 
+                    `<option value="${instructor.id}">${instructor.fullName}</option>`
+                ).join('');
+        }
+
+        function updateStatistics() {
+            document.getElementById('totalUsers').textContent = allUsers.length;
+            document.getElementById('totalCourses').textContent = allCourses.length;
+            document.getElementById('totalEnrollments').textContent = allEnrollments.length;
+            document.getElementById('totalFeedback').textContent = allFeedback.length;
+        }
+
+        function setupSearchListeners() {
+            document.getElementById('userSearch').addEventListener('input', (e) => {
+                const filtered = allUsers.filter(user => 
+                    user.fullName.toLowerCase().includes(e.target.value.toLowerCase()) ||
+                    user.email.toLowerCase().includes(e.target.value.toLowerCase())
+                );
+                displayUsers(filtered);
+            });
+            
+            document.getElementById('courseSearch').addEventListener('input', (e) => {
+                const filtered = allCourses.filter(course => 
+                    course.title.toLowerCase().includes(e.target.value.toLowerCase())
+                );
+                displayCourses(filtered);
+            });
+            
+            document.getElementById('enrollmentSearch').addEventListener('input', (e) => {
+                const filtered = allEnrollments.filter(enrollment => 
+                    enrollment.student.fullName.toLowerCase().includes(e.target.value.toLowerCase()) ||
+                    enrollment.course.title.toLowerCase().includes(e.target.value.toLowerCase())
+                );
+                displayEnrollments(filtered);
+            });
+            
+            document.getElementById('feedbackSearch').addEventListener('input', (e) => {
+                const filtered = allFeedback.filter(feedback => 
+                    feedback.student.fullName.toLowerCase().includes(e.target.value.toLowerCase()) ||
+                    feedback.course.title.toLowerCase().includes(e.target.value.toLowerCase())
+                );
+                displayFeedback(filtered);
+            });
+        }
+
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + 'Tab').style.display = 'block';
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+        }
+
+        function displayUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = users.map(user => `
+                <tr>
+                    <td>${user.id}</td>
+                    <td>${user.fullName}</td>
+                    <td>${user.email}</td>
+                    <td><span class="badge badge-${user.role.toLowerCase()}">${user.role}</span></td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="deleteUser(${user.id})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function displayCourses(courses) {
+            const tbody = document.getElementById('coursesTableBody');
+            tbody.innerHTML = courses.map(course => `
+                <tr>
+                    <td>${course.id}</td>
+                    <td>${course.title}</td>
+                    <td>${course.instructor ? course.instructor.fullName : 'TBA'}</td>
+                    <td>${course.price > 0 ? '$' + course.price : 'Free'}</td>
+                    <td>
+                        <a href="/course-details?id=${course.id}" class="btn btn-primary btn-sm" style="margin-right: 0.5rem;">View</a>
+                        <button class="btn btn-secondary btn-sm" onclick="editCourse(${course.id})" style="margin-right: 0.5rem;">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteCourse(${course.id})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function displayEnrollments(enrollments) {
+            const tbody = document.getElementById('enrollmentsTableBody');
+            tbody.innerHTML = enrollments.map(enrollment => `
+                <tr>
+                    <td>${enrollment.id}</td>
+                    <td>${enrollment.student.fullName}</td>
+                    <td>${enrollment.course.title}</td>
+                    <td><span class="badge badge-${enrollment.status.toLowerCase()}">${enrollment.status}</span></td>
+                    <td>${new Date(enrollment.enrollmentDate).toLocaleDateString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        function displayFeedback(feedback) {
+            const tbody = document.getElementById('feedbackTableBody');
+            tbody.innerHTML = feedback.map(fb => `
+                <tr>
+                    <td>${fb.id}</td>
+                    <td>${fb.student.fullName}</td>
+                    <td>${fb.course.title}</td>
+                    <td>
+                        <div style="color: #ffc107;">
+                            ${'★'.repeat(fb.rating)}${'☆'.repeat(5 - fb.rating)}
+                        </div>
+                    </td>
+                    <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis;">${fb.comment}</td>
+                    <td>${new Date(fb.feedbackDate).toLocaleDateString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user?')) {
+                return;
+            }
+            
+            try {
+                await apiCall(`/admin/users/${userId}`, {
+                    method: 'DELETE'
+                });
+                
+                showMessage('User deleted successfully!', 'success');
+                await loadAllData();
+                
+            } catch (error) {
+                showMessage('Failed to delete user. Please try again.', 'error');
+            }
+        }
+
+        async function deleteCourse(courseId) {
+            if (!confirm('Are you sure you want to delete this course?')) {
+                return;
+            }
+            
+            try {
+                await apiCall(`/admin/courses/${courseId}`, {
+                    method: 'DELETE'
+                });
+                
+                showMessage('Course deleted successfully!', 'success');
+                await loadAllData();
+                
+            } catch (error) {
+                showMessage('Failed to delete course. Please try again.', 'error');
+            }
+        }
+        
+        function showCreateCourseForm() {
+            document.getElementById('courseFormTitle').textContent = 'Create New Course';
+            document.getElementById('courseSubmitBtn').textContent = 'Create Course';
+            document.getElementById('editCourseId').value = '';
+            document.getElementById('adminCreateCourseForm').style.display = 'block';
+        }
+        
+        function hideCreateCourseForm() {
+            document.getElementById('adminCreateCourseForm').style.display = 'none';
+            document.getElementById('adminCourseForm').reset();
+            document.getElementById('editCourseId').value = '';
+        }
+        
+        function editCourse(courseId) {
+            const course = allCourses.find(c => c.id === courseId);
+            if (!course) return;
+            
+            document.getElementById('courseFormTitle').textContent = 'Edit Course';
+            document.getElementById('courseSubmitBtn').textContent = 'Update Course';
+            document.getElementById('editCourseId').value = courseId;
+            document.getElementById('adminCourseTitle').value = course.title;
+            document.getElementById('adminCourseDescription').value = course.description;
+            document.getElementById('adminCoursePrice').value = course.price || '';
+            document.getElementById('adminCourseInstructor').value = course.instructor ? course.instructor.id : '';
+            
+            document.getElementById('adminCreateCourseForm').style.display = 'block';
+        }
+        
+        // Admin course creation/edit form handler
+        document.getElementById('adminCourseForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const instructorId = formData.get('instructor');
+            const instructor = allUsers.find(u => u.id == instructorId);
+            const courseId = formData.get('courseId');
+            
+            const courseData = {
+                title: formData.get('title'),
+                description: formData.get('description'),
+                price: parseFloat(formData.get('price')) || 0,
+                instructor: instructor
+            };
+            
+            try {
+                if (courseId) {
+                    // Update existing course
+                    await apiCall(`/courses/${courseId}`, {
+                        method: 'PUT',
+                        body: JSON.stringify(courseData)
+                    });
+                    showMessage('Course updated successfully!', 'success');
+                } else {
+                    // Create new course
+                    await apiCall('/courses', {
+                        method: 'POST',
+                        body: JSON.stringify(courseData)
+                    });
+                    showMessage('Course created successfully!', 'success');
+                }
+                
+                hideCreateCourseForm();
+                await loadAllData();
+            } catch (error) {
+                showMessage('Failed to save course. Please try again.', 'error');
+            }
+        });
+    </script>
+
+    <style>
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-size: 1rem;
+            color: #666;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn:hover {
+            color: #667eea;
+        }
+        
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .badge-admin {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .badge-instructor {
+            background: #28a745;
+            color: white;
+        }
+        
+        .badge-student {
+            background: #007bff;
+            color: white;
+        }
+        
+        .badge-active {
+            background: #28a745;
+            color: white;
+        }
+        
+        .badge-completed {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .table th {
+            position: sticky;
+            top: 0;
+            background: #f8f9fa;
+            z-index: 10;
+        }
+    </style>
+</body>
+</html>
